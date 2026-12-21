@@ -1,37 +1,18 @@
 # Mitra Call
 
-An Android-native dialer foundation with a clean, iOS-inspired interface.
-
-## Technology
-- Kotlin
-- Jetpack Compose + Material 3
-- Android Gradle Plugin 8.9.1
-- Kotlin 2.1.10
-- Android min SDK 29 / target SDK 35
+An Android-native dialer project with a clean, iOS-inspired interface.
 
 ## Current milestone
-**Phase 4 — default dialer integration foundation.** The app now declares an Android `InCallService` and includes a Home-screen action that opens the system `ROLE_DIALER` consent flow. Contacts and call history remain available, and the keypad still hands off through `ACTION_DIAL`. This is an integration foundation only: a complete in-call screen, call controls, incoming-call presentation, call screening, and device/SIM validation are still pending. The user must approve the system role request; the app cannot silently become the default dialer.
+**Phase 5 — in-call UI and Telecom controls (implementation committed; build/device validation pending).** Added a call-state bridge, Compose in-call screen, and basic answer, reject, end, mute, speaker, and DTMF controls. Android may restrict launching an activity from the background, so incoming-call presentation must be validated on supported Android versions and OEM devices. This phase is not yet certified as a complete replacement dialer.
 
-## Open and build
-1. Clone this repository.
-2. Open the project folder in Android Studio (JDK 17 recommended).
-3. Let Gradle sync.
-4. Run the `app` configuration on an Android device or emulator.
+## Features in the project
+- Home, keypad, contacts, and recent-call screens.
+- Contacts and call-log permission handling.
+- Android ROLE_DIALER consent request.
+- Telecom InCallService and an in-call UI foundation.
 
-If Android Studio asks to create/download a Gradle wrapper, allow it or generate one with the Gradle installation available on your machine.
+## Build
+Open in Android Studio with JDK 17 and allow Gradle sync. Build the app using the debug variant.
 
-## Android dialer notes
-Becoming the default dialer requires a correctly implemented `InCallService`, required manifest declarations, and the user's explicit approval through Android's `ROLE_DIALER` flow. This starter is not yet eligible to replace the system dialer. Emergency calling remains governed by Android/system behavior.
-
-## Project structure
-```
-MitraCall/
-├── app/
-│   ├── build.gradle.kts
-│   └── src/main/
-│       ├── AndroidManifest.xml
-│       └── java/com/mitra/call/MainActivity.kt
-├── build.gradle.kts
-├── gradle.properties
-└── settings.gradle.kts
-```
+## Important
+The app does not silently take over calling. Android's system role prompt requires user approval. Device/SIM testing is still required, including incoming calls, dual-SIM selection, Bluetooth audio, emergency-call behavior, and background activity restrictions.
