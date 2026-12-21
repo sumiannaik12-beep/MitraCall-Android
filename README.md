@@ -5,6 +5,9 @@ An Android-native dialer project with a clean, iOS-inspired interface.
 ## Current milestone
 **Phase 5 — in-call UI and Telecom controls (implementation committed; build/device validation pending).** Added a call-state bridge, Compose in-call screen, and basic answer, reject, end, mute, speaker, and DTMF controls. Android may restrict launching an activity from the background, so incoming-call presentation must be validated on supported Android versions and OEM devices. This phase is not yet certified as a complete replacement dialer.
 
+## Latest stability fix
+- The in-call screen now waits for the first real Telecom call-state update before treating a missing state as a removed call, preventing the activity from closing immediately during startup.
+
 ## Features in the project
 - Home, keypad, contacts, and recent-call screens.
 - Contacts and call-log permission handling.
