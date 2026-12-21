@@ -22,3 +22,6 @@ Open in Android Studio with JDK 17 and allow Gradle sync. Build the app using th
 
 ## Important
 The app does not silently take over calling. Android's system role prompt requires user approval. Device/SIM testing is still required, including incoming calls, dual-SIM selection, Bluetooth audio, emergency-call behavior, and background activity restrictions.
+
+## Caller identification
+- During an active call, Mitra Call checks the saved contacts on-device (only when Contacts permission is already granted) and displays the matching contact name with the phone number. If permission is not granted or there is no match, the number remains visible.
