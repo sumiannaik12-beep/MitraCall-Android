@@ -25,3 +25,9 @@ The app does not silently take over calling. Android's system role prompt requir
 
 ## Caller identification
 - During an active call, Mitra Call checks the saved contacts on-device (only when Contacts permission is already granted) and displays the matching contact name with the phone number. If permission is not granted or there is no match, the number remains visible.
+
+
+## Phase 6 — local blocked-number screening
+- Added a Blocked tab where users can add or remove phone numbers from an on-device block list.
+- Added an Android CallScreeningService and the system role-consent flow. Incoming calls matching an explicitly added number are rejected when Android has assigned Mitra Call the call-screening role.
+- Unknown, withheld, and non-matching numbers are not automatically blocked. Carrier/OEM behavior and device testing still need verification.
