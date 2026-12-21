@@ -1,5 +1,18 @@
 package com.mitra.call
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.CallLog
+import android.provider.ContactsContract
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.text.DateFormat
+import java.util.Date
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -28,6 +41,9 @@ private val SecondaryInk = Color(0xFF81899A)
 private val AccentBlue = Color(0xFF3478F6)
 private val SoftBlue = Color(0xFFEAF1FF)
 
+private data class PhoneContact(val name: String, val number: String)
+private data class RecentCall(val name: String, val number: String, val type: Int, val date: String)
+
 private enum class CallTab(val title: String, val symbol: String) {
     Home("Home", "⌂"),
     Recents("Recents", "◷"),
@@ -46,6 +62,24 @@ class MainActivity : ComponentActivity() {
 fun MitraCallApp() {
     var selectedTab by remember { mutableStateOf(CallTab.Keypad) }
     var dialNumber by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    var contacts by remember { mutableStateOf<List<PhoneContact>>(emptyList()) }
+    var recentCalls by remember { mutableStateOf<List<RecentCall>>(emptyList()) }
+    var contactGranted by remember { mutableStateOf(context.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) }
+    var callLogGranted by remember { mutableStateOf(context.checkSelfPermission(Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED) }
+    var permissionDenied by remember { mutableStateOf(false) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        contactGranted = result[Manifest.permission.READ_CONTACTS] == true || context.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+        callLogGranted = result[Manifest.permission.READ_CALL_LOG] == true || context.checkSelfPermission(Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED
+        permissionDenied = !(if (selectedTab == CallTab.Contacts) contactGranted else callLogGranted)
+    }
+    LaunchedEffect(selectedTab, contactGranted, callLogGranted) {
+        when (selectedTab) {
+            CallTab.Contacts -> if (contactGranted) contacts = withContext(Dispatchers.IO) { loadContacts(context) } else permissionLauncher.launch(arrayOf(Manifest.permission.READ_CONTACTS))
+            CallTab.Recents -> if (callLogGranted) recentCalls = withContext(Dispatchers.IO) { loadRecentCalls(context) } else permissionLauncher.launch(arrayOf(Manifest.permission.READ_CALL_LOG))
+            else -> Unit
+        }
+    }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -91,15 +125,13 @@ fun MitraCallApp() {
                         onOpenRecents = { selectedTab = CallTab.Recents },
                         onOpenContacts = { selectedTab = CallTab.Contacts }
                     )
-                    CallTab.Recents -> EmptyListScreen("◷", "No recent calls", "Your recent incoming, outgoing and missed calls will appear here.")
-                    CallTab.Contacts -> EmptyListScreen("♙", "Your contacts", "Contacts from your phone will appear here after contact access is added.")
+                    CallTab.Recents -> if (permissionDenied) PermissionScreen("Call history access is needed to show recent calls.") { permissionLauncher.launch(arrayOf(Manifest.permission.READ_CALL_LOG)) } else RecentCallsScreen(recentCalls) { openDialer(context, it) }
+                    CallTab.Contacts -> if (permissionDenied) PermissionScreen("Contacts access is needed to show your phone contacts.") { permissionLauncher.launch(arrayOf(Manifest.permission.READ_CONTACTS)) } else ContactsScreen(contacts) { openDialer(context, it) }
                     CallTab.Keypad -> KeypadScreen(
                         number = dialNumber,
                         onNumberChange = { dialNumber = it },
                         onCall = {
-                            scope.launch {
-                                snackbarHostState.showSnackbar("Calling will be enabled in the next phase.")
-                            }
+                            if (dialNumber.isBlank()) scope.launch { snackbarHostState.showSnackbar("Please enter a phone number first.") } else openDialer(context, dialNumber)
                         }
                     )
                 }
@@ -246,7 +278,7 @@ private fun KeypadScreen(number: String, onNumberChange: (String) -> Unit, onCal
             }
         }
         Spacer(Modifier.height(14.dp))
-        Text("Calling service will be connected in Phase 3", color = SecondaryInk, fontSize = 11.sp)
+        Text("Call opens your phone dialler for confirmation.", color = SecondaryInk, fontSize = 11.sp)
         Spacer(Modifier.height(12.dp))
     }
 }
@@ -265,5 +297,102 @@ private fun EmptyListScreen(symbol: String, title: String, message: String) {
         Text(title, color = PrimaryInk, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(7.dp))
         Text(message, color = SecondaryInk, fontSize = 13.sp, textAlign = TextAlign.Center, lineHeight = 19.sp)
+    }
+}
+
+private fun openDialer(context: android.content.Context, number: String) {
+    context.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))
+}
+
+private fun loadContacts(context: android.content.Context): List<PhoneContact> {
+    val items = mutableListOf<PhoneContact>()
+    val projection = arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER)
+    context.contentResolver.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, projection, null, null, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " COLLATE NOCASE ASC")?.use { cursor ->
+        val nameIndex = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+        val numberIndex = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+        while (cursor.moveToNext()) {
+            val number = cursor.getString(numberIndex).orEmpty()
+            if (number.isNotBlank()) items.add(PhoneContact(cursor.getString(nameIndex).orEmpty().ifBlank { "Unknown contact" }, number))
+        }
+    }
+    return items.distinctBy { it.number }
+}
+
+private fun loadRecentCalls(context: android.content.Context): List<RecentCall> {
+    val items = mutableListOf<RecentCall>()
+    val projection = arrayOf(CallLog.Calls.CACHED_NAME, CallLog.Calls.NUMBER, CallLog.Calls.TYPE, CallLog.Calls.DATE)
+    context.contentResolver.query(CallLog.Calls.CONTENT_URI, projection, null, null, CallLog.Calls.DATE + " DESC")?.use { cursor ->
+        val nameIndex = cursor.getColumnIndex(CallLog.Calls.CACHED_NAME)
+        val numberIndex = cursor.getColumnIndex(CallLog.Calls.NUMBER)
+        val typeIndex = cursor.getColumnIndex(CallLog.Calls.TYPE)
+        val dateIndex = cursor.getColumnIndex(CallLog.Calls.DATE)
+        while (cursor.moveToNext() && items.size < 100) {
+            val number = cursor.getString(numberIndex).orEmpty()
+            val name = cursor.getString(nameIndex).orEmpty().ifBlank { number.ifBlank { "Unknown" } }
+            val type = cursor.getInt(typeIndex)
+            val date = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(cursor.getLong(dateIndex)))
+            items.add(RecentCall(name, number, type, date))
+        }
+    }
+    return items
+}
+
+@Composable
+private fun PermissionScreen(message: String, onRetry: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("Permission needed", color = PrimaryInk, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        Text(message, color = SecondaryInk, fontSize = 13.sp, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(14.dp))
+        Button(onClick = onRetry) { Text("Allow access") }
+    }
+}
+
+@Composable
+private fun ContactsScreen(items: List<PhoneContact>, onCall: (String) -> Unit) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        Text("PHONE CONTACTS", color = SecondaryInk, fontSize = 11.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(12.dp))
+        if (items.isEmpty()) EmptyListScreen("♙", "No contacts found", "Contacts with phone numbers will appear here.")
+        else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            items.forEach { item -> ContactRow(item.name, item.number, onCall); HorizontalDivider(color = Color(0xFFE9ECF2)) }
+        }
+    }
+}
+
+@Composable
+private fun RecentCallsScreen(items: List<RecentCall>, onCall: (String) -> Unit) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        Text("RECENT ACTIVITY", color = SecondaryInk, fontSize = 11.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(12.dp))
+        if (items.isEmpty()) EmptyListScreen("◷", "No recent calls", "Your incoming, outgoing and missed calls will appear here.")
+        else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            items.forEach { item ->
+                val kind = when (item.type) {
+                    CallLog.Calls.INCOMING_TYPE -> "Incoming"
+                    CallLog.Calls.OUTGOING_TYPE -> "Outgoing"
+                    CallLog.Calls.MISSED_TYPE -> "Missed"
+                    CallLog.Calls.REJECTED_TYPE -> "Rejected"
+                    else -> "Call"
+                }
+                ContactRow(item.name, "$kind · ${item.date}") { if (item.number.isNotBlank()) onCall(item.number) }
+                HorizontalDivider(color = Color(0xFFE9ECF2))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContactRow(name: String, detail: String, onCall: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onCall).padding(vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(44.dp).background(SoftBlue, CircleShape), contentAlignment = Alignment.Center) {
+            Text(name.trim().take(1).uppercase().ifBlank { "?" }, color = AccentBlue, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        }
+        Spacer(Modifier.width(13.dp))
+        Column(Modifier.weight(1f)) {
+            Text(name, color = PrimaryInk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Text(detail, color = SecondaryInk, fontSize = 12.sp)
+        }
+        Text("☎", color = AccentBlue, fontSize = 19.sp)
     }
 }
