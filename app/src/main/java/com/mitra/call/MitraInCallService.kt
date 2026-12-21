@@ -3,10 +3,11 @@ package com.mitra.call
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
+import android.telecom.TelecomManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-data class ActiveCallUiState(val number: String = "", val state: Int = Call.STATE_NEW, val muted: Boolean = false, val speaker: Boolean = false)
+data class ActiveCallUiState(val number: String = "", val state: Int = Call.STATE_NEW, val muted: Boolean = false, val speaker: Boolean = false, val simLabel: String = "")
 
 object CallSession {
     private val mutableState = MutableStateFlow<ActiveCallUiState?>(null)
@@ -22,7 +23,8 @@ object CallSession {
     fun publish(call: Call) {
         mutableState.value = ActiveCallUiState(
             call.details.handle?.schemeSpecificPart.orEmpty(), call.state, muted,
-            service?.callAudioState?.route == CallAudioState.ROUTE_SPEAKER
+            service?.callAudioState?.route == CallAudioState.ROUTE_SPEAKER,
+            service?.phoneAccountLabel(call) ?: ""
         )
     }
     fun detach(call: Call) { if (activeCall === call) { activeCall = null; mutableState.value = null } }
@@ -46,6 +48,15 @@ class MitraInCallService : InCallService() {
                 addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
             })
         } catch (_: Exception) { /* Android may restrict background activity launches. */ }
+    }
+    override fun onCallAudioStateChanged(audioState: CallAudioState) {
+        super.onCallAudioStateChanged(audioState)
+        CallSession.activeCall?.let(CallSession::publish)
+    }
+    fun phoneAccountLabel(call: Call): String {
+        val handle = call.details.accountHandle ?: return ""
+        val manager = getSystemService(TelecomManager::class.java) ?: return ""
+        return manager.getPhoneAccount(handle)?.label?.toString().orEmpty()
     }
     override fun onCallRemoved(call: Call) {
         callbacks.remove(call)?.let { call.unregisterCallback(it) }
