@@ -10,7 +10,7 @@ An Android-native dialer foundation with a clean, iOS-inspired interface.
 - Android min SDK 29 / target SDK 35
 
 ## Current milestone
-**Phase 3 — phone data and dial hand-off.** The app now requests Contacts and Call Log access only when the related tab is opened, displays phone contacts and recent call entries, and opens Android's system dialler with a selected or typed number. The call action intentionally uses `ACTION_DIAL`, so the user confirms the call in the system dialler. Native in-app calling, incoming-call UI, `InCallService`, call screening, and default-dialer role integration are still pending.
+**Phase 4 — default dialer integration foundation.** The app now declares an Android `InCallService` and includes a Home-screen action that opens the system `ROLE_DIALER` consent flow. Contacts and call history remain available, and the keypad still hands off through `ACTION_DIAL`. This is an integration foundation only: a complete in-call screen, call controls, incoming-call presentation, call screening, and device/SIM validation are still pending. The user must approve the system role request; the app cannot silently become the default dialer.
 
 ## Open and build
 1. Clone this repository.
