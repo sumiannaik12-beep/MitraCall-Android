@@ -355,7 +355,7 @@ private fun ContactsScreen(items: List<PhoneContact>, onCall: (String) -> Unit) 
         Spacer(Modifier.height(12.dp))
         if (items.isEmpty()) EmptyListScreen("♙", "No contacts found", "Contacts with phone numbers will appear here.")
         else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            items.forEach { item -> ContactRow(item.name, item.number, onCall); HorizontalDivider(color = Color(0xFFE9ECF2)) }
+            items.forEach { item -> ContactRow(item.name, item.number) { onCall(item.number) }; HorizontalDivider(color = Color(0xFFE9ECF2)) }
         }
     }
 }
