@@ -49,7 +49,8 @@ private enum class CallTab(val title: String, val symbol: String) {
     Home("Home", "⌂"),
     Recents("Recents", "◷"),
     Contacts("Contacts", "♙"),
-    Keypad("Keypad", "▦")
+    Keypad("Keypad", "▦"),
+    Blocked("Blocked", "⊘")
 }
 
 class MainActivity : ComponentActivity() {
@@ -66,6 +67,8 @@ fun MitraCallApp() {
     val context = LocalContext.current
     val roleManager = context.getSystemService(RoleManager::class.java)
     val dialerRoleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
+    val screeningRoleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
+    val requestScreeningRole = { if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING) && !roleManager.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)) screeningRoleLauncher.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING)) }
     val requestDefaultDialer = {
         if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_DIALER) &&
             !roleManager.isRoleHeld(RoleManager.ROLE_DIALER)) {
@@ -137,6 +140,7 @@ fun MitraCallApp() {
                     )
                     CallTab.Recents -> if (permissionDenied) PermissionScreen("Call history access is needed to show recent calls.") { permissionLauncher.launch(arrayOf(Manifest.permission.READ_CALL_LOG)) } else RecentCallsScreen(recentCalls) { openDialer(context, it) }
                     CallTab.Contacts -> if (permissionDenied) PermissionScreen("Contacts access is needed to show your phone contacts.") { permissionLauncher.launch(arrayOf(Manifest.permission.READ_CONTACTS)) } else ContactsScreen(contacts) { openDialer(context, it) }
+                    CallTab.Blocked -> BlockedNumbersScreen(onRequestScreeningRole = requestScreeningRole)
                     CallTab.Keypad -> KeypadScreen(
                         number = dialNumber,
                         onNumberChange = { dialNumber = it },
@@ -146,6 +150,35 @@ fun MitraCallApp() {
                     )
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+private fun BlockedNumbersScreen(onRequestScreeningRole: () -> Unit) {
+    val context = LocalContext.current
+    var number by remember { mutableStateOf("") }
+    var blocked by remember { mutableStateOf(BlockedNumbersStore.get(context)) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+        Text("CALL SCREENING", color = SecondaryInk, fontSize = 11.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(8.dp))
+        Text("Block numbers you add", color = PrimaryInk, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Text("Only numbers in your list are rejected. Android may ask you to assign Mitra Call as the call-screening app.", color = SecondaryInk, fontSize = 12.sp)
+        Spacer(Modifier.height(14.dp))
+        OutlinedTextField(value = number, onValueChange = { number = it.filter { ch -> ch.isDigit() || ch == '+' }.take(20) }, label = { Text("Phone number") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        Spacer(Modifier.height(8.dp))
+        Button(onClick = { val clean = number.trim(); if (clean.isNotBlank()) { blocked = (blocked + clean).distinct(); BlockedNumbersStore.set(context, blocked); number = "" } }, modifier = Modifier.fillMaxWidth()) { Text("Add to block list") }
+        OutlinedButton(onClick = onRequestScreeningRole, modifier = Modifier.fillMaxWidth()) { Text("Enable call screening") }
+        Spacer(Modifier.height(12.dp))
+        Text("Blocked numbers (${blocked.size})", color = PrimaryInk, fontWeight = FontWeight.SemiBold)
+        if (blocked.isEmpty()) Text("No numbers blocked yet.", color = SecondaryInk, modifier = Modifier.padding(vertical = 16.dp))
+        blocked.forEach { item ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(item, color = PrimaryInk, modifier = Modifier.weight(1f))
+                TextButton(onClick = { blocked = blocked - item; BlockedNumbersStore.set(context, blocked) }) { Text("Remove") }
+            }
+            HorizontalDivider(color = Color(0xFFE9ECF2))
         }
     }
 }
