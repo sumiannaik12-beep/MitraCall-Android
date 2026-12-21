@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.app.role.RoleManager
 import android.provider.CallLog
 import android.provider.ContactsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -63,6 +64,14 @@ fun MitraCallApp() {
     var selectedTab by remember { mutableStateOf(CallTab.Keypad) }
     var dialNumber by remember { mutableStateOf("") }
     val context = LocalContext.current
+    val roleManager = context.getSystemService(RoleManager::class.java)
+    val dialerRoleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
+    val requestDefaultDialer = {
+        if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_DIALER) &&
+            !roleManager.isRoleHeld(RoleManager.ROLE_DIALER)) {
+            dialerRoleLauncher.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_DIALER))
+        }
+    }
     var contacts by remember { mutableStateOf<List<PhoneContact>>(emptyList()) }
     var recentCalls by remember { mutableStateOf<List<RecentCall>>(emptyList()) }
     var contactGranted by remember { mutableStateOf(context.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) }
@@ -121,6 +130,7 @@ fun MitraCallApp() {
                 Header()
                 when (selectedTab) {
                     CallTab.Home -> HomeScreen(
+                        onRequestDefaultDialer = requestDefaultDialer,
                         onOpenKeypad = { selectedTab = CallTab.Keypad },
                         onOpenRecents = { selectedTab = CallTab.Recents },
                         onOpenContacts = { selectedTab = CallTab.Contacts }
@@ -157,7 +167,7 @@ private fun Header() {
 }
 
 @Composable
-private fun HomeScreen(onOpenKeypad: () -> Unit, onOpenRecents: () -> Unit, onOpenContacts: () -> Unit) {
+private fun HomeScreen(onRequestDefaultDialer: () -> Unit, onOpenKeypad: () -> Unit, onOpenRecents: () -> Unit, onOpenContacts: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
         Surface(shape = RoundedCornerShape(26.dp), color = Color(0xFF1E3158), modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(22.dp)) {
@@ -185,6 +195,14 @@ private fun HomeScreen(onOpenKeypad: () -> Unit, onOpenRecents: () -> Unit, onOp
         }
         Spacer(Modifier.height(12.dp))
         QuickActionCard("♙", "Contacts", "Find people you know", Modifier.fillMaxWidth(), onOpenContacts)
+        Spacer(Modifier.height(14.dp))
+        OutlinedButton(
+            onClick = onRequestDefaultDialer,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Text("Set Mitra Call as default dialer", fontWeight = FontWeight.SemiBold)
+        }
         Spacer(Modifier.height(24.dp))
         SectionHeading("Favourites", "Your most important people")
         Spacer(Modifier.height(12.dp))
