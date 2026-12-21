@@ -10,7 +10,7 @@ An Android-native dialer foundation with a clean, iOS-inspired interface.
 - Android min SDK 29 / target SDK 35
 
 ## Current milestone
-**Phase 2 — premium Compose interface.** Includes a home dashboard, bottom navigation, keypad styling, and placeholder states for recents, contacts, and favourites. The keypad UI is still a prototype. Real SIM calling, live contacts, call history data, in-call controls, and default-dialer role integration are not implemented yet.
+**Phase 3 — phone data and dial hand-off.** The app now requests Contacts and Call Log access only when the related tab is opened, displays phone contacts and recent call entries, and opens Android's system dialler with a selected or typed number. The call action intentionally uses `ACTION_DIAL`, so the user confirms the call in the system dialler. Native in-app calling, incoming-call UI, `InCallService`, call screening, and default-dialer role integration are still pending.
 
 ## Open and build
 1. Clone this repository.
