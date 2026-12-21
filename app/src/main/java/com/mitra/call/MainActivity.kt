@@ -27,7 +27,6 @@ private val PrimaryInk = Color(0xFF171B2B)
 private val SecondaryInk = Color(0xFF81899A)
 private val AccentBlue = Color(0xFF3478F6)
 private val SoftBlue = Color(0xFFEAF1FF)
-private val SoftGreen = Color(0xFFE7F7EF)
 
 private enum class CallTab(val title: String, val symbol: String) {
     Home("Home", "⌂"),
@@ -63,21 +62,12 @@ fun MitraCallApp() {
             containerColor = AppBackground,
             snackbarHost = { SnackbarHost(snackbarHostState) },
             bottomBar = {
-                NavigationBar(
-                    containerColor = SurfaceWhite,
-                    tonalElevation = 10.dp
-                ) {
+                NavigationBar(containerColor = SurfaceWhite, tonalElevation = 10.dp) {
                     CallTab.values().forEach { tab ->
                         NavigationBarItem(
                             selected = selectedTab == tab,
                             onClick = { selectedTab = tab },
-                            icon = {
-                                Text(
-                                    tab.symbol,
-                                    fontSize = 21.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            },
+                            icon = { Text(tab.symbol, fontSize = 21.sp, fontWeight = FontWeight.Medium) },
                             label = { Text(tab.title, fontSize = 11.sp) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = AccentBlue,
@@ -92,11 +82,7 @@ fun MitraCallApp() {
             }
         ) { innerPadding ->
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .background(AppBackground)
-                    .statusBarsPadding()
+                modifier = Modifier.fillMaxSize().padding(innerPadding).background(AppBackground).statusBarsPadding()
             ) {
                 Header()
                 when (selectedTab) {
@@ -105,24 +91,14 @@ fun MitraCallApp() {
                         onOpenRecents = { selectedTab = CallTab.Recents },
                         onOpenContacts = { selectedTab = CallTab.Contacts }
                     )
-                    CallTab.Recents -> EmptyListScreen(
-                        symbol = "◷",
-                        title = "No recent calls",
-                        message = "Your recent incoming, outgoing and missed calls will appear here."
-                    )
-                    CallTab.Contacts -> EmptyListScreen(
-                        symbol = "♙",
-                        title = "Your contacts",
-                        message = "Contacts from your phone will appear here after contact access is added."
-                    )
+                    CallTab.Recents -> EmptyListScreen("◷", "No recent calls", "Your recent incoming, outgoing and missed calls will appear here.")
+                    CallTab.Contacts -> EmptyListScreen("♙", "Your contacts", "Contacts from your phone will appear here after contact access is added.")
                     CallTab.Keypad -> KeypadScreen(
                         number = dialNumber,
                         onNumberChange = { dialNumber = it },
                         onCall = {
                             scope.launch {
-                                snackbarHostState.showSnackbar(
-                                    "Calling will be enabled in the next phase."
-                                )
+                                snackbarHostState.showSnackbar("Calling will be enabled in the next phase.")
                             }
                         }
                     )
@@ -135,64 +111,27 @@ fun MitraCallApp() {
 @Composable
 private fun Header() {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 22.dp, end = 22.dp, top = 12.dp, bottom = 18.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 12.dp, bottom = 18.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                "Mitra Call",
-                color = PrimaryInk,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.7).sp
-            )
-            Text(
-                "A simpler way to stay connected",
-                color = SecondaryInk,
-                fontSize = 13.sp
-            )
+            Text("Mitra Call", color = PrimaryInk, fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.7).sp)
+            Text("A simpler way to stay connected", color = SecondaryInk, fontSize = 13.sp)
         }
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .background(SurfaceWhite, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
+        Box(modifier = Modifier.size(44.dp).background(SurfaceWhite, CircleShape), contentAlignment = Alignment.Center) {
             Text("M", color = AccentBlue, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
 
 @Composable
-private fun HomeScreen(
-    onOpenKeypad: () -> Unit,
-    onOpenRecents: () -> Unit,
-    onOpenContacts: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp)
-    ) {
-        Surface(
-            shape = RoundedCornerShape(26.dp),
-            color = Color(0xFF1E3158),
-            modifier = Modifier.fillMaxWidth()
-        ) {
+private fun HomeScreen(onOpenKeypad: () -> Unit, onOpenRecents: () -> Unit, onOpenContacts: () -> Unit) {
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+        Surface(shape = RoundedCornerShape(26.dp), color = Color(0xFF1E3158), modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(22.dp)) {
                 Text("YOUR CALLING SPACE", color = Color(0xFFB8C9EB), fontSize = 10.sp, letterSpacing = 1.5.sp)
                 Spacer(Modifier.height(10.dp))
-                Text(
-                    "Make every
-conversation count.",
-                    color = Color.White,
-                    fontSize = 25.sp,
-                    lineHeight = 31.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Text("Make every\nconversation count.", color = Color.White, fontSize = 25.sp, lineHeight = 31.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(18.dp))
                 Button(
                     onClick = onOpenKeypad,
@@ -205,56 +144,24 @@ conversation count.",
                 }
             }
         }
-
         Spacer(Modifier.height(24.dp))
         SectionHeading("Quick access", "Your everyday calling tools")
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            QuickActionCard(
-                symbol = "▦",
-                title = "Keypad",
-                subtitle = "Dial a number",
-                modifier = Modifier.weight(1f),
-                onClick = onOpenKeypad
-            )
-            QuickActionCard(
-                symbol = "◷",
-                title = "Recents",
-                subtitle = "View call activity",
-                modifier = Modifier.weight(1f),
-                onClick = onOpenRecents
-            )
+            QuickActionCard("▦", "Keypad", "Dial a number", Modifier.weight(1f), onOpenKeypad)
+            QuickActionCard("◷", "Recents", "View call activity", Modifier.weight(1f), onOpenRecents)
         }
         Spacer(Modifier.height(12.dp))
-        QuickActionCard(
-            symbol = "♙",
-            title = "Contacts",
-            subtitle = "Find people you know",
-            modifier = Modifier.fillMaxWidth(),
-            onClick = onOpenContacts
-        )
-
+        QuickActionCard("♙", "Contacts", "Find people you know", Modifier.fillMaxWidth(), onOpenContacts)
         Spacer(Modifier.height(24.dp))
         SectionHeading("Favourites", "Your most important people")
         Spacer(Modifier.height(12.dp))
-        Surface(
-            color = SurfaceWhite,
-            shape = RoundedCornerShape(20.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
+        Surface(color = SurfaceWhite, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("☆", color = AccentBlue, fontSize = 28.sp)
                 Spacer(Modifier.height(6.dp))
                 Text("No favourites yet", color = PrimaryInk, fontWeight = FontWeight.SemiBold)
-                Text(
-                    "Your starred contacts will be shown here.",
-                    color = SecondaryInk,
-                    fontSize = 12.sp,
-                    textAlign = TextAlign.Center
-                )
+                Text("Your starred contacts will be shown here.", color = SecondaryInk, fontSize = 12.sp, textAlign = TextAlign.Center)
             }
         }
         Spacer(Modifier.height(22.dp))
@@ -262,28 +169,10 @@ conversation count.",
 }
 
 @Composable
-private fun QuickActionCard(
-    symbol: String,
-    title: String,
-    subtitle: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Surface(
-        modifier = modifier.clickable(onClick = onClick),
-        color = SurfaceWhite,
-        shape = RoundedCornerShape(20.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .background(SoftBlue, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
+private fun QuickActionCard(symbol: String, title: String, subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(modifier = modifier.clickable(onClick = onClick), color = SurfaceWhite, shape = RoundedCornerShape(20.dp)) {
+        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(modifier = Modifier.size(42.dp).background(SoftBlue, CircleShape), contentAlignment = Alignment.Center) {
                 Text(symbol, color = AccentBlue, fontSize = 21.sp)
             }
             Spacer(Modifier.width(12.dp))
@@ -304,16 +193,9 @@ private fun SectionHeading(title: String, subtitle: String) {
 }
 
 @Composable
-private fun KeypadScreen(
-    number: String,
-    onNumberChange: (String) -> Unit,
-    onCall: () -> Unit
-) {
+private fun KeypadScreen(number: String, onNumberChange: (String) -> Unit, onCall: () -> Unit) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.height(10.dp))
@@ -328,47 +210,26 @@ private fun KeypadScreen(
             maxLines = 1
         )
         Spacer(Modifier.height(18.dp))
-
         val keys = listOf(
             listOf("1" to "", "2" to "ABC", "3" to "DEF"),
             listOf("4" to "GHI", "5" to "JKL", "6" to "MNO"),
             listOf("7" to "PQRS", "8" to "TUV", "9" to "WXYZ"),
             listOf("*" to "", "0" to "+", "#" to "")
         )
-
         keys.forEach { row ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 row.forEach { (digit, letters) ->
-                    Surface(
-                        modifier = Modifier
-                            .size(76.dp)
-                            .clickable { onNumberChange(number + digit) },
-                        shape = CircleShape,
-                        color = SurfaceWhite
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
+                    Surface(modifier = Modifier.size(76.dp).clickable { onNumberChange(number + digit) }, shape = CircleShape, color = SurfaceWhite) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                             Text(digit, color = PrimaryInk, fontSize = 25.sp, fontWeight = FontWeight.Medium)
-                            if (letters.isNotEmpty()) {
-                                Text(letters, color = SecondaryInk, fontSize = 9.sp, letterSpacing = 1.sp)
-                            }
+                            if (letters.isNotEmpty()) Text(letters, color = SecondaryInk, fontSize = 9.sp, letterSpacing = 1.sp)
                         }
                     }
                 }
             }
             Spacer(Modifier.height(11.dp))
         }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.width(48.dp))
             Button(
                 onClick = onCall,
@@ -380,55 +241,29 @@ private fun KeypadScreen(
                 Spacer(Modifier.width(9.dp))
                 Text("Call", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             }
-            TextButton(
-                onClick = {
-                    if (number.isNotEmpty()) onNumberChange(number.dropLast(1))
-                },
-                modifier = Modifier.size(48.dp)
-            ) {
+            TextButton(onClick = { if (number.isNotEmpty()) onNumberChange(number.dropLast(1)) }, modifier = Modifier.size(48.dp)) {
                 Text("⌫", fontSize = 24.sp, color = SecondaryInk)
             }
         }
         Spacer(Modifier.height(14.dp))
-        Text(
-            "Calling service will be connected in Phase 3",
-            color = SecondaryInk,
-            fontSize = 11.sp
-        )
+        Text("Calling service will be connected in Phase 3", color = SecondaryInk, fontSize = 11.sp)
         Spacer(Modifier.height(12.dp))
     }
 }
 
 @Composable
-private fun EmptyListScreen(
-    symbol: String,
-    title: String,
-    message: String
-) {
+private fun EmptyListScreen(symbol: String, title: String, message: String) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 28.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(82.dp)
-                .background(SoftBlue, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
+        Box(modifier = Modifier.size(82.dp).background(SoftBlue, CircleShape), contentAlignment = Alignment.Center) {
             Text(symbol, color = AccentBlue, fontSize = 34.sp)
         }
         Spacer(Modifier.height(18.dp))
         Text(title, color = PrimaryInk, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(7.dp))
-        Text(
-            message,
-            color = SecondaryInk,
-            fontSize = 13.sp,
-            textAlign = TextAlign.Center,
-            lineHeight = 19.sp
-        )
+        Text(message, color = SecondaryInk, fontSize = 13.sp, textAlign = TextAlign.Center, lineHeight = 19.sp)
     }
 }
