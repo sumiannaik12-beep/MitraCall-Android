@@ -8,6 +8,9 @@ An Android-native dialer project with a clean, iOS-inspired interface.
 ## Latest stability fix
 - The in-call screen now waits for the first real Telecom call-state update before treating a missing state as a removed call, preventing the activity from closing immediately during startup.
 
+## Dual-SIM visibility
+- The in-call state now reads the active call's PhoneAccount label from Android Telecom and displays it on the call screen when the device/provider supplies one. This is an identification aid, not a manual SIM selector; outgoing SIM selection remains controlled by Android/OEM dialer settings.
+
 ## Features in the project
 - Home, keypad, contacts, and recent-call screens.
 - Contacts and call-log permission handling.
