@@ -27,6 +27,7 @@ private fun InCallScreen(onClose: () -> Unit) {
     val state by CallSession.state.collectAsState()
     var keypadVisible by remember { mutableStateOf(false) }
     var enteredDigits by remember { mutableStateOf("") }
+    var hasSeenCall by remember { mutableStateOf(false) }
     val call = CallSession.activeCall
     val service = CallSession.service
     val number = state?.number?.ifBlank { "Unknown number" } ?: "Call ended"
@@ -39,7 +40,11 @@ private fun InCallScreen(onClose: () -> Unit) {
         Call.STATE_DISCONNECTED -> "Call ended"
         else -> "Call"
     }
-    LaunchedEffect(state?.state) { if (state?.state == Call.STATE_DISCONNECTED || state == null) onClose() }
+    LaunchedEffect(state) {
+        if (state != null) hasSeenCall = true
+        else if (hasSeenCall) onClose()
+        if (state?.state == Call.STATE_DISCONNECTED) onClose()
+    }
     MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFF76A7FF), background = Color(0xFF101522), surface = Color(0xFF1B2435))) {
         Column(Modifier.fillMaxSize().background(Color(0xFF101522)).padding(horizontal = 26.dp, vertical = 38.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
