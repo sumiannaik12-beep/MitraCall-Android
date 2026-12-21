@@ -58,6 +58,10 @@ private fun InCallScreen(onClose: () -> Unit) {
                 Text(number, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
                 Text(status, color = Color(0xFF9EABC1), fontSize = 14.sp)
+                if (!state?.simLabel.isNullOrBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text("SIM · ${state?.simLabel}", color = Color(0xFF91A2C1), fontSize = 12.sp)
+                }
             }
             if (keypadVisible) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
